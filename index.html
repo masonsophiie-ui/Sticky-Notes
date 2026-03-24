@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sticky Notes</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#fff5f7;background-image:repeating-linear-gradient(45deg,transparent,transparent 35px,rgba(255,182,193,0.08) 35px,rgba(255,182,193,0.08) 70px),repeating-linear-gradient(-45deg,transparent,transparent 35px,rgba(255,218,185,0.08) 35px,rgba(255,218,185,0.08) 70px),radial-gradient(circle at 10% 20%,rgba(255,192,203,0.35) 0%,transparent 25%),radial-gradient(circle at 90% 30%,rgba(255,228,196,0.35) 0%,transparent 25%),linear-gradient(135deg,#fff5f7 0%,#ffe4e9 50%,#fff9e6 100%);min-height:100vh;padding:20px}
+        .container{max-width:1200px;margin:0 auto}
+        header{text-align:center;color:#e8537a;margin-bottom:30px}
+        header h1{font-size:2.5em;margin-bottom:10px;font-weight:600}
+        header p{color:#ff8fab;font-weight:400}
+        .controls{display:flex;justify-content:center;gap:10px;margin-bottom:30px}
+        button{padding:12px 24px;font-size:16px;border:none;border-radius:8px;cursor:pointer;transition:all 0.3s;font-weight:600}
+        .add-btn{background:#ff9a9e;color:white}
+        .add-btn:hover{background:#ff7b82;transform:translateY(-2px)}
+        .clear-btn{background:#ffb7a3;color:white}
+        .clear-btn:hover{background:#ff9d89;transform:translateY(-2px)}
+        .notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;padding:20px 0}
+        .note{background:#fffacd;padding:15px;border-radius:8px;box-shadow:0 4px 6px rgba(0,0,0,0.2);position:relative;min-height:200px;display:flex;flex-direction:column;transition:transform 0.2s}
+        .note:hover{transform:translateY(-5px);box-shadow:0 8px 12px rgba(0,0,0,0.3)}
+        .note.blue{background:#d4e7ff}
+        .note.pink{background:#ffd4e5}
+        .note.green{background:#d4f4dd}
+        .note.lavender{background:#e8d4f2}
+        .note-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+        .note-date{font-size:11px;color:#666}
+        .delete-btn{background:#ffb5c5;color:white;border:none;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:16px;line-height:1;transition:background 0.2s}
+        .delete-btn:hover{background:#ff8fa3}
+        .note-content{flex:1;width:100%;border:none;background:transparent;font-family:'Comic Sans MS',cursive,sans-serif;font-size:14px;resize:none;outline:none;color:#333}
+        .color-picker{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,0.1)}
+        .color-option{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform 0.2s}
+        .color-option:hover{transform:scale(1.2)}
+        .color-option.active{border-color:#333}
+        .empty-state{text-align:center;color:#ff8fab;font-size:1.2em;margin-top:50px;font-weight:500}
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Sticky Notes</h1>
+        <p>Click "New Note" to get started</p>
+    </header>
+    <div class="controls">
+        <button class="add-btn" onclick="addNote()">+ New Note</button>
+        <button class="clear-btn" onclick="clearAll()">Clear All</button>
+    </div>
+    <div class="notes-grid" id="notesGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none">No notes yet. Create your first note!</div>
+</div>
+<script>
+    const colors=['yellow','blue','pink','green','lavender'];
+    const colorMap={yellow:'#fffacd',blue:'#d4e7ff',pink:'#ffd4e5',green:'#d4f4dd',lavender:'#e8d4f2'};
+    let notes=JSON.parse(localStorage.getItem('sticky-notes')||'[]');
+
+    function save(){localStorage.setItem('sticky-notes',JSON.stringify(notes));}
+
+    function addNote(){
+        notes.push({id:Date.now(),content:'',color:'yellow',date:new Date().toLocaleDateString()});
+        save(); render();
+    }
+
+    function deleteNote(id){notes=notes.filter(n=>n.id!==id);save();render();}
+
+    function updateContent(id,val){const n=notes.find(n=>n.id===id);if(n){n.content=val;save();}}
+
+    function updateColor(id,color){const n=notes.find(n=>n.id===id);if(n){n.color=color;save();render();}}
+
+    function clearAll(){if(confirm('Delete all notes?')){notes=[];save();render();}}
+
+    function render(){
+        const grid=document.getElementById('notesGrid');
+        const empty=document.getElementById('emptyState');
+        if(!notes.length){grid.innerHTML='';empty.style.display='block';return;}
+        empty.style.display='none';
+        grid.innerHTML=notes.map(n=>`
+            <div class="note ${n.color}">
+                <div class="note-header">
+                    <span class="note-date">${n.date}</span>
+                    <button class="delete-btn" onclick="deleteNote(${n.id})">×</button>
+                </div>
+                <textarea class="note-content" placeholder="Write your note here..." oninput="updateContent(${n.id},this.value)">${n.content}</textarea>
+                <div class="color-picker">
+                    ${colors.map(c=>`<div class="color-option ${c===n.color?'active':''}" style="background:${colorMap[c]}" onclick="updateColor(${n.id},'${c}')"></div>`).join('')}
+                </div>
+            </div>`).join('');
+    }
+    render();
+</script>
+</body>
+</html>
